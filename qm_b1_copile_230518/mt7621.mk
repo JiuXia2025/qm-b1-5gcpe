@@ -198,10 +198,12 @@ define Device/qm_b1
   IMAGE_SIZE := 16064k
   DEVICE_VENDOR := QM
   DEVICE_MODEL := B1
-  # USB 5G 模组所需驱动（QMI/MBIM/NCM + AT 串口），可按模组实际制式增删
+  # 5G 模组（移远 RG200U-CN，USB 接口）所需驱动：
+  # QMI(qmi-wwan) / MBIM(cdc-mbim) / NCM(cdc-ncm) / ECM(cdc-ether) / RNDIS(rndis) + AT 串口
   DEVICE_PACKAGES := kmod-ata-ahci kmod-sdhci-mt7620 kmod-mt76x2 \
 	kmod-usb3 kmod-usb-ledtrig-usbport wpad-openssl \
 	kmod-usb-net-qmi-wwan kmod-usb-net-cdc-mbim kmod-usb-net-cdc-ncm \
+	kmod-usb-net-cdc-ether kmod-usb-net-rndis \
 	kmod-usb-serial-option kmod-usb-serial-wwan kmod-usb-wdm
 endef
 TARGET_DEVICES += qm_b1

@@ -23,14 +23,28 @@
   - automount（lede 自带，USB 存储自动挂载/格式化）
   - [luci-app-partexp](https://github.com/sirpdboy/luci-app-partexp)（分区一键扩容）
   - [qosmate](https://github.com/hudra0/qosmate) + luci-app-qosmate（QoS）
-- **5G 模组内核驱动**（USB 模组）：kmod-usb-net-qmi-wwan / cdc-mbim / cdc-ncm / usb-serial-option / usb-serial-wwan / usb-wdm
+- **ModemManager**：`modemmanager` + `mbim-utils` + `qmi-utils`（libmbim/libqmi，默认启用 MBIM/QMI/QRTR）
+- **5G 模组**：移远 **RG200U-CN**（USB 接口），内核驱动：
+  kmod-usb-net-qmi-wwan / cdc-mbim / cdc-ncm / cdc-ether(ECM) / rndis /
+  usb-serial-option / usb-serial-wwan / usb-wdm
+
+## ModemManager 与 QModem 的关系（重要）
+
+QModem 与 ModemManager **都会探测并独占模组的 AT/控制端口，不能同时接管同一只模组**。二选一：
+
+- **推荐**：用 QModem 负责拨号与管理（针对移远模组做了专门适配），此时 ModemManager 仅作备用，
+  可在 Web 中关闭其开机自启（`/etc/init.d/modemmanager disable`），避免端口争抢；
+- 或者：以 ModemManager 为主（`mmcli` 管理），关闭/卸载 QModem 相关包。
+
+另外：RG200U-CN 出厂 USB composition 决定 `/dev/ttyUSB*` 与网络接口（usb0/usb1/wwan0 等）的出现方式，
+如需切换 RNDIS / ECM / NCM / MBIM 模式，通常通过 AT 命令 `AT+QCFG="usbnet",x` 或 `AT+QCFG="usbnet"` 查询，
+修改后需重启模组（AT+CFUN=1,1）。具体取值请以《移远 RG200U-CN AT 命令手册》为准。
 
 ## 说明
 
 - `mt7621_qm_b1.dts` 中只启用了 port@0（WAN）和 port@1（LAN）两个网口，如需使用更多 LAN 口，
   需要把 port@2..4 的 `status` 改为 `okay` 并相应修改 `02_network`。
-- 5G 模组若为 PCIe MHI 类型（而非 USB），需要改为 `kmod-mhi-net` / `kmod-mhi-wwan-mbim` 等，
-  请按模组型号确认。
+- 5G 模组为移远 RG200U-CN（USB 接口），如确需 PCIe MHI 类型则改为 `kmod-mhi-net` / `kmod-mhi-wwan-mbim` 等。
 - 16MB Flash 空间有限，新增插件请自行评估。
 - Vantage 主题需 OpenWrt ≥ 24.10 才能正常工作（lede master 为 25.12，满足要求）。
 
