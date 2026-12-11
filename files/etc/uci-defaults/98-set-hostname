@@ -1,0 +1,5 @@
+#!/bin/sh
+# 首次启动时把主机名设置为 NexCPE
+uci -q set system.@system[0].hostname='NexCPE'
+uci commit system
+exit 0
