@@ -12,9 +12,10 @@ REPO_DIR="${GITHUB_WORKSPACE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 echo "REPO_DIR=${REPO_DIR}"
 
 ###################### 添加自定义 feeds ######################
+# 注意：feeds 名称只能由字母/数字/下划线组成（OpenWrt scripts/feeds 正则限制）
 # Argon 主题 + Argon 配置工具
 echo 'src-git argon https://github.com/jerrykuku/luci-theme-argon.git' >> feeds.conf.default
-echo 'src-git argon-config https://github.com/jerrykuku/luci-app-argon-config.git' >> feeds.conf.default
+echo 'src-git argon_config https://github.com/jerrykuku/luci-app-argon-config.git' >> feeds.conf.default
 
 # Vantage 主题 (anothaDev, 支持 OpenWrt 24.10 / 25.12)
 echo 'src-git vantage https://github.com/anothaDev/luci-theme-vantage.git' >> feeds.conf.default
@@ -33,7 +34,7 @@ echo 'src-git partexp https://github.com/sirpdboy/luci-app-partexp.git' >> feeds
 
 # qosmate: QoS (后端 + LuCI 前端两个仓库)
 echo 'src-git qosmate https://github.com/hudra0/qosmate.git' >> feeds.conf.default
-echo 'src-git qosmate-luci https://github.com/hudra0/luci-app-qosmate.git' >> feeds.conf.default
+echo 'src-git qosmate_luci https://github.com/hudra0/luci-app-qosmate.git' >> feeds.conf.default
 
 # 说明: automount 使用 lede 自带的 package/lean/automount（无需额外 feed），
 #       luci-app-ttyd 在 lede 的 luci feed 中自带，也无需额外 feed。

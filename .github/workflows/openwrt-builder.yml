@@ -12,6 +12,9 @@
 
 name: OpenWrt Builder
 
+permissions:
+  contents: write   # 允许 softprops/action-gh-release 创建 Release 并上传固件
+
 on:
   repository_dispatch:
   workflow_dispatch:
