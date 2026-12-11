@@ -1,5 +1,60 @@
 **English** | [中文](https://p3terx.com/archives/build-openwrt-with-github-actions.html)
 
+# QM B1（MT7621）OpenWrt 固件编译
+
+[![LICENSE](https://img.shields.io/github/license/mashape/apistatus.svg?style=flat-square&label=LICENSE)](https://github.com/P3TERX/Actions-OpenWrt/blob/master/LICENSE)
+
+> 基于 P3TERX/Actions-OpenWrt 模板，源码使用 [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)（OpenWrt 25.12 线），
+> 设备文件为 `qm_b1_copile_230518/`（MT7621 + 双 MT76 Wi-Fi，16MB Flash / 128MB RAM）。
+> 基于 GitHub Actions 编译，推送后 Actions 页面手动触发 `Build OpenWrt` 即可。
+
+## 本固件特性
+
+- **目标设备**：`ramips/mt7621`，设备名 `qm_b1`（`qm,b1`）
+- **默认 IP**：192.168.99.1（首次登录后请立即修改）
+- **默认 root 密码**：`password`（首次登录后请立即修改）
+- **语言**：简体中文（`CONFIG_LUCI_LANG_zh_Hans=y`，自动带齐所有 `luci-i18n-*-zh-cn`）
+- **主题**：argon（默认，含 luci-app-argon-config 配置页）+ Vantage（可在 LuCI → 系统 → 系统 → 语言和界面 切换）
+- **插件**：
+  - [QModem](https://github.com/FUjr/QModem)（`qmodem` + `luci-app-qmodem-next`，5G/4G 模组管理）
+  - [luci-app-modeminfo](https://github.com/solomonricky/luci-app-modeminfo)（信号/基站/IMEI/固件版本）
+  - [luci-app-taskplan](https://github.com/sirpdboy/luci-app-taskplan)（定时任务）
+  - [luci-app-ttyd](https://github.com/coolsnowwolf/luci)（Web 终端）
+  - automount（lede 自带，USB 存储自动挂载/格式化）
+  - [luci-app-partexp](https://github.com/sirpdboy/luci-app-partexp)（分区一键扩容）
+  - [qosmate](https://github.com/hudra0/qosmate) + luci-app-qosmate（QoS）
+- **5G 模组内核驱动**（USB 模组）：kmod-usb-net-qmi-wwan / cdc-mbim / cdc-ncm / usb-serial-option / usb-serial-wwan / usb-wdm
+
+## 说明
+
+- `mt7621_qm_b1.dts` 中只启用了 port@0（WAN）和 port@1（LAN）两个网口，如需使用更多 LAN 口，
+  需要把 port@2..4 的 `status` 改为 `okay` 并相应修改 `02_network`。
+- 5G 模组若为 PCIe MHI 类型（而非 USB），需要改为 `kmod-mhi-net` / `kmod-mhi-wwan-mbim` 等，
+  请按模组型号确认。
+- 16MB Flash 空间有限，新增插件请自行评估。
+- Vantage 主题需 OpenWrt ≥ 24.10 才能正常工作（lede master 为 25.12，满足要求）。
+
+## 目录结构
+
+| 路径 | 说明 |
+|---|---|
+| `.config` | 编译配置（目标/主题/插件/中文汉化） |
+| `diy-part1.sh` | 拉取前执行：添加 feeds、注入 QM B1 设备文件 |
+| `diy-part2.sh` | feeds 安装后执行：修改默认 IP、root 密码 |
+| `files/etc/uci-defaults/` | 首次启动脚本（固定 argon 为默认主题） |
+| `qm_b1_copile_230518/` | QM B1 设备定义（dts / mt7621.mk / board.d） |
+
+## 使用
+
+1. Fork / 使用本仓库，按需修改 `.config`、`diy-part*.sh`。
+2. Actions → Build OpenWrt → Run workflow。
+3. 编译完成后在 Artifacts / Releases 下载固件。
+
+CI 默认会：clone lede → 装 feeds（含 qmodem/vantage/argon 等自定义源）→
+注入 QM B1 设备文件 → `make defconfig` → 编译 → 上传固件。
+
+---
+
 # Actions-OpenWrt
 
 [![LICENSE](https://img.shields.io/github/license/mashape/apistatus.svg?style=flat-square&label=LICENSE)](https://github.com/P3TERX/Actions-OpenWrt/blob/master/LICENSE)

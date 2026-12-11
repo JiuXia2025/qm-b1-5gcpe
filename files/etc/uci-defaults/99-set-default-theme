@@ -1,0 +1,9 @@
+#!/bin/sh
+# 首次启动时固定默认主题为 argon。
+# 说明：luci-theme-vantage 的 uci-defaults 脚本也会尝试把自己设为默认，
+# 且文件名为 30_luci-theme-vantage（排在 30_luci-theme-argon 之后），
+# 会覆盖 argon。本脚本以 99 为前缀最后执行，把默认主题固定为 argon。
+# 如需 Vantage 默认，登录后在 系统 -> 系统 -> 语言和界面 切换即可。
+uci -q set luci.main.mediaurlbase=/luci-static/argon
+uci commit luci
+exit 0
