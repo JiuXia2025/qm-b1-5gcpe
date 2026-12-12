@@ -15,31 +15,21 @@
 - **默认 IP**：192.168.99.1（首次登录后请立即修改）
 - **默认 root 密码**：`password`（首次登录后请立即修改）
 - **语言**：简体中文（`CONFIG_LUCI_LANG_zh_Hans=y`，自动带齐所有 `luci-i18n-*-zh-cn`）
-- **主题**：argon（默认，含 luci-app-argon-config 配置页）+ Vantage（可在 LuCI → 系统 → 系统 → 语言和界面 切换）
+- **主题**：argon（唯一主题，含 luci-app-argon-config 配置页）
 - **插件**：
   - [QModem](https://github.com/FUjr/QModem)（`qmodem` + `luci-app-qmodem-next`，5G/4G 模组管理）
-  - [luci-app-modeminfo](https://github.com/solomonricky/luci-app-modeminfo)（信号/基站/IMEI/固件版本）
-  - [luci-app-taskplan](https://github.com/sirpdboy/luci-app-taskplan)（定时任务）
-  - [luci-app-ttyd](https://github.com/coolsnowwolf/luci)（Web 终端）
   - automount（lede 自带，USB 存储自动挂载/格式化）
   - [luci-app-partexp](https://github.com/sirpdboy/luci-app-partexp)（分区一键扩容）
-  - [qosmate](https://github.com/hudra0/qosmate) + luci-app-qosmate（QoS）
-- **ModemManager**：`modemmanager` + `mbim-utils` + `qmi-utils`（libmbim/libqmi，默认启用 MBIM/QMI/QRTR）
 - **5G 模组**：移远 **RG200U-CN**（USB 接口），内核驱动：
   kmod-usb-net-qmi-wwan / cdc-mbim / cdc-ncm / cdc-ether(ECM) / rndis /
   usb-serial-option / usb-serial-wwan / usb-wdm
 
-## ModemManager 与 QModem 的关系（重要）
+## 补充说明
 
-QModem 与 ModemManager **都会探测并独占模组的 AT/控制端口，不能同时接管同一只模组**。二选一：
-
-- **推荐**：用 QModem 负责拨号与管理（针对移远模组做了专门适配），此时 ModemManager 仅作备用，
-  可在 Web 中关闭其开机自启（`/etc/init.d/modemmanager disable`），避免端口争抢；
-- 或者：以 ModemManager 为主（`mmcli` 管理），关闭/卸载 QModem 相关包。
-
-另外：RG200U-CN 出厂 USB composition 决定 `/dev/ttyUSB*` 与网络接口（usb0/usb1/wwan0 等）的出现方式，
-如需切换 RNDIS / ECM / NCM / MBIM 模式，通常通过 AT 命令 `AT+QCFG="usbnet",x` 或 `AT+QCFG="usbnet"` 查询，
-修改后需重启模组（AT+CFUN=1,1）。具体取值请以《移远 RG200U-CN AT 命令手册》为准。
+- 5G 拨号统一由 QModem 负责（MODEM 拨号/信息/短信等）；如需 AT 指令，可通过串口访问。
+- RG200U-CN 出厂 USB composition 决定 `/dev/ttyUSB*` 与网络接口（usb0/usb1/wwan0 等）的出现方式，
+  如需切换 RNDIS / ECM / NCM / MBIM 模式，通常通过 AT 命令 `AT+QCFG="usbnet",x` 或 `AT+QCFG="usbnet"` 查询，
+  修改后需重启模组（AT+CFUN=1,1）。具体取值请以《移远 RG200U-CN AT 命令手册》为准。
 
 ## 说明
 
@@ -47,8 +37,7 @@ QModem 与 ModemManager **都会探测并独占模组的 AT/控制端口，不�
   需要把 port@2..4 的 `status` 改为 `okay` 并相应修改 `02_network`。
 - 5G 模组为移远 RG200U-CN（USB 接口），如确需 PCIe MHI 类型则改为 `kmod-mhi-net` / `kmod-mhi-wwan-mbim` 等。
 - 16MB Flash 空间有限，新增插件请自行评估。
-- Wi-Fi 使用 `wpad-mbedtls`（OpenWrt 主线默认路线）；`wpad-openssl` 在 lede 的 25.12 线上链接会报 `undefined reference to 'BN_*'`，不要切回去，除非确认 OpenSSL 配置。
-- Vantage 主题需 OpenWrt ≥ 24.10 才能正常工作（lede master 为 25.12，满足要求）。
+- Wi-Fi 使用 `wpad-basic-mbedtls`（OpenWrt 主线默认路线，去掉 802.1X/EAP 省体积；PSK/SAE 正常）；`wpad-openssl` 在 lede 的 25.12 线上链接会报 `undefined reference to 'BN_*'`，不要切回去，除非确认 OpenSSL 配置。
 
 ## 目录结构
 
@@ -66,7 +55,7 @@ QModem 与 ModemManager **都会探测并独占模组的 AT/控制端口，不�
 2. Actions → Build OpenWrt → Run workflow。
 3. 编译完成后在 Artifacts / Releases 下载固件。
 
-CI 默认会：clone lede → 装 feeds（含 qmodem/vantage/argon 等自定义源）→
+CI 默认会：clone lede → 装 feeds（argon/qmodem/partexp 自定义源）→
 注入 QM B1 设备文件 → `make defconfig` → 编译 → 上传固件。
 
 ---

@@ -202,7 +202,7 @@ define Device/qm_b1
   # QMI(qmi-wwan) / MBIM(cdc-mbim) / NCM(cdc-ncm) / ECM(cdc-ether) / RNDIS(rndis) + AT 串口
   # 注意：wpad-mbedtls 替代 wpad-openssl（lede 上 openssl 变体链接失败：undefined reference to BN_new）
   # 使用 basic 变体以压缩固件体积（无 802.1X/EAP，PSK/SAE 均可用）
-  DEVICE_PACKAGES := kmod-sdhci-mt7620 kmod-mt76x2 \
+  DEVICE_PACKAGES := kmod-ata-ahci kmod-sdhci-mt7620 kmod-mt76x2 \
 	kmod-usb3 kmod-usb-ledtrig-usbport wpad-basic-mbedtls \
 	kmod-usb-net-qmi-wwan kmod-usb-net-cdc-mbim kmod-usb-net-cdc-ncm \
 	kmod-usb-net-cdc-ether kmod-usb-net-rndis \

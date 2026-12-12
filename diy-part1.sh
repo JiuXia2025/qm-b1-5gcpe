@@ -17,27 +17,13 @@ echo "REPO_DIR=${REPO_DIR}"
 echo 'src-git argon https://github.com/jerrykuku/luci-theme-argon.git' >> feeds.conf.default
 echo 'src-git argon_config https://github.com/jerrykuku/luci-app-argon-config.git' >> feeds.conf.default
 
-# Vantage 主题 (anothaDev, 支持 OpenWrt 24.10 / 25.12)
-echo 'src-git vantage https://github.com/anothaDev/luci-theme-vantage.git' >> feeds.conf.default
-
 # QModem: 5G/4G 模组管理 (qmodem + luci-app-qmodem-next)
 echo 'src-git qmodem https://github.com/FUjr/QModem.git;main' >> feeds.conf.default
-
-# luci-app-modeminfo: 模组信号/信息显示 (solomonricky 维护版)
-echo 'src-git modeminfo https://github.com/solomonricky/luci-app-modeminfo.git' >> feeds.conf.default
-
-# luci-app-taskplan: 定时任务 (sirpdboy v3)
-echo 'src-git taskplan https://github.com/sirpdboy/luci-app-taskplan.git' >> feeds.conf.default
 
 # luci-app-partexp: 一键分区扩容 (sirpdboy)
 echo 'src-git partexp https://github.com/sirpdboy/luci-app-partexp.git' >> feeds.conf.default
 
-# qosmate: QoS (后端 + LuCI 前端两个仓库)
-echo 'src-git qosmate https://github.com/hudra0/qosmate.git' >> feeds.conf.default
-echo 'src-git qosmate_luci https://github.com/hudra0/luci-app-qosmate.git' >> feeds.conf.default
-
-# 说明: automount 使用 lede 自带的 package/lean/automount（无需额外 feed），
-#       luci-app-ttyd 在 lede 的 luci feed 中自带，也无需额外 feed。
+# 说明: automount 使用 lede 自带的 package/lean/automount（无需额外 feed）。
 
 ###################### 注入 QM B1 设备文件 ######################
 DEV_SRC="${REPO_DIR}/qm_b1_copile_230518"
