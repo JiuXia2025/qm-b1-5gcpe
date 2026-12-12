@@ -47,6 +47,7 @@ QModem 与 ModemManager **都会探测并独占模组的 AT/控制端口，不�
   需要把 port@2..4 的 `status` 改为 `okay` 并相应修改 `02_network`。
 - 5G 模组为移远 RG200U-CN（USB 接口），如确需 PCIe MHI 类型则改为 `kmod-mhi-net` / `kmod-mhi-wwan-mbim` 等。
 - 16MB Flash 空间有限，新增插件请自行评估。
+- Wi-Fi 使用 `wpad-mbedtls`（OpenWrt 主线默认路线）；`wpad-openssl` 在 lede 的 25.12 线上链接会报 `undefined reference to 'BN_*'`，不要切回去，除非确认 OpenSSL 配置。
 - Vantage 主题需 OpenWrt ≥ 24.10 才能正常工作（lede master 为 25.12，满足要求）。
 
 ## 目录结构
