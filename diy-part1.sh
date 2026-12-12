@@ -13,17 +13,12 @@ echo "REPO_DIR=${REPO_DIR}"
 
 ###################### 添加自定义 feeds ######################
 # 注意：feeds 名称只能由字母/数字/下划线组成（OpenWrt scripts/feeds 正则限制）
-# Argon 主题 + Argon 配置工具
+# 仅保留：argon 主题、argon 配置工具、QModem
 echo 'src-git argon https://github.com/jerrykuku/luci-theme-argon.git' >> feeds.conf.default
 echo 'src-git argon_config https://github.com/jerrykuku/luci-app-argon-config.git' >> feeds.conf.default
 
 # QModem: 5G/4G 模组管理 (qmodem + luci-app-qmodem-next)
 echo 'src-git qmodem https://github.com/FUjr/QModem.git;main' >> feeds.conf.default
-
-# luci-app-partexp: 一键分区扩容 (sirpdboy)
-echo 'src-git partexp https://github.com/sirpdboy/luci-app-partexp.git' >> feeds.conf.default
-
-# 说明: automount 使用 lede 自带的 package/lean/automount（无需额外 feed）。
 
 ###################### 注入 QM B1 设备文件 ######################
 DEV_SRC="${REPO_DIR}/qm_b1_copile_230518"

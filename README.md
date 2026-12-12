@@ -18,11 +18,10 @@
 - **主题**：argon（唯一主题，含 luci-app-argon-config 配置页）
 - **插件**：
   - [QModem](https://github.com/FUjr/QModem)（`qmodem` + `luci-app-qmodem-next`，5G/4G 模组管理）
-  - automount（lede 自带，USB 存储自动挂载/格式化）
-  - [luci-app-partexp](https://github.com/sirpdboy/luci-app-partexp)（分区一键扩容）
 - **5G 模组**：移远 **RG200U-CN**（USB 接口），内核驱动：
-  kmod-usb-net-qmi-wwan / cdc-mbim / cdc-ncm / cdc-ether(ECM) / rndis /
-  usb-serial-option / usb-serial-wwan / usb-wdm
+  kmod-usb-net-rndis / kmod-usb-net-cdc-ncm（RNDIS / NCM 数据模式）
+  （注：qmodem 依赖会自动再带上 kmod-usb-net-qmi-wwan 等串口/QMI 驱动）
+- 其余 USB 数据驱动（cdc-mbim / cdc-ether 等）已按需裁剪。
 
 ## 补充说明
 
@@ -55,7 +54,7 @@
 2. Actions → Build OpenWrt → Run workflow。
 3. 编译完成后在 Artifacts / Releases 下载固件。
 
-CI 默认会：clone lede → 装 feeds（argon/qmodem/partexp 自定义源）→
+CI 默认会：clone lede → 装 feeds（argon/qmodem 自定义源）→
 注入 QM B1 设备文件 → `make defconfig` → 编译 → 上传固件。
 
 ---
