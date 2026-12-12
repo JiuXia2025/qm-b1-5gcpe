@@ -202,10 +202,18 @@ define Device/qm_b1
   # 默认启用 RNDIS + CDC-NCM 两种数据模式；其余驱动（qmi-wwan 等）由 qmodem 自动引入
   # 注意：wpad-mbedtls 替代 wpad-openssl（lede 上 openssl 变体链接失败：undefined reference to BN_new）
   # 使用 basic 变体以压缩固件体积（无 802.1X/EAP，PSK/SAE 均可用）
+  # 通过 -包名 剔除 lede 默认携带的冗余包（代理/加速/DDNS/KMS/FTP 等），精简系统
   DEVICE_PACKAGES := kmod-ata-ahci kmod-sdhci-mt7620 kmod-mt76x2 \
 	kmod-usb3 kmod-usb-ledtrig-usbport wpad-basic-mbedtls \
 	kmod-usb-net-cdc-ncm kmod-usb-net-rndis \
-	kmod-usb-serial-option kmod-usb-serial-wwan kmod-usb-wdm
+	kmod-usb-serial-option kmod-usb-serial-wwan kmod-usb-wdm \
+	-luci-app-ssr-plus -luci-theme-design -luci-app-turboacc -luci-app-nlbwmon \
+	-luci-app-ddns -ddns-scripts_aliyun -ddns-scripts_dnspod \
+	-luci-app-autoreboot -luci-app-arpbind -luci-app-filetransfer -luci-app-vsftpd \
+	-luci-app-vlmcsd -luci-app-accesscontrol -luci-app-wol \
+	-iptables-mod-tproxy -iptables-mod-extra \
+	-kmod-sched-core -kmod-sched-bpf -kmod-xdp-sockets-diag -kmod-veth \
+	-coremark -curl
 endef
 TARGET_DEVICES += qm_b1
 

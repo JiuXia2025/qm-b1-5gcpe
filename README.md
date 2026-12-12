@@ -37,6 +37,8 @@
 - 5G 模组为移远 RG200U-CN（USB 接口），如确需 PCIe MHI 类型则改为 `kmod-mhi-net` / `kmod-mhi-wwan-mbim` 等。
 - 16MB Flash 空间有限，新增插件请自行评估。
 - Wi-Fi 使用 `wpad-basic-mbedtls`（OpenWrt 主线默认路线，去掉 802.1X/EAP 省体积；PSK/SAE 正常）；`wpad-openssl` 在 lede 的 25.12 线上链接会报 `undefined reference to 'BN_*'`，不要切回去，除非确认 OpenSSL 配置。
+- 已剔除 lede 默认路由器包列表中与本固件无关的包（ssr-plus、luci-theme-design、turboacc、nlbwmon、ddns 双插件、vlmcsd、vsftpd 等）。
+- rootfs 使用 xz -9e 压缩（`CONFIG_SQUASHFS_XZ=y`），显著小于默认 gzip。
 
 ## 目录结构
 
