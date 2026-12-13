@@ -6,10 +6,15 @@
 # 默认 IP    : 192.168.99.1
 # root 密码  : password  （首次登录后请立即修改！）
 
-set -e
+set -euo pipefail
+
+turboacc=feeds/turboacc/luci-app-turboacc
+sed -i 's/+luci +luci-compat/+luci-base +luci-compat/' "$turboacc/Makefile"
+sed -i '/sw_flow:depends("sfe_flow", 0)/d' "$turboacc/luasrc/model/cbi/turboacc.lua"
+sed -i -E "s/(option (sw_flow|hw_flow) )'[01]'/\1'1'/; s/(option (sfe_flow|bbr_cca|fullcone_nat) )'[01]'/\1'0'/" \
+  "$turboacc/root/etc/config/turboacc"
 
 ###################### 修改默认 LAN IP ######################
-# lede(25.12) 中默认 LAN IP 仍定义于 package/base-files/files/bin/config_generate
 sed -i 's/192\.168\.1\.1/192.168.99.1/g' package/base-files/files/bin/config_generate
 echo "默认 LAN IP 已修改为 192.168.99.1"
 

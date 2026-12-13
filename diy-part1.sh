@@ -1,39 +1,29 @@
 #!/bin/bash
-#
-# DIY script part 1 (在更新 feeds 之前执行)
-# 作用: 添加自定义 feeds、注入 QM B1 设备文件
-#
-# 构建环境: GitHub Actions (ubuntu-22.04)，工作目录为 openwrt 源码根目录
-# 本仓库通过 $GITHUB_WORKSPACE 引用（本地运行时回退到脚本所在目录）
-
-set -e
+set -euo pipefail
 
 REPO_DIR="${GITHUB_WORKSPACE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
-echo "REPO_DIR=${REPO_DIR}"
+DEV_SRC="$REPO_DIR/qm_b1_copile_230518"
+RAMIPS=target/linux/ramips
+BOARD_DIR="$RAMIPS/mt7621/base-files/etc/board.d"
 
-###################### 添加自定义 feeds ######################
-# 注意：feeds 名称只能由字母/数字/下划线组成（OpenWrt scripts/feeds 正则限制）
-# 仅保留：argon 主题、argon 配置工具、QModem
-echo 'src-git argon https://github.com/jerrykuku/luci-theme-argon.git' >> feeds.conf.default
-echo 'src-git argon_config https://github.com/jerrykuku/luci-app-argon-config.git' >> feeds.conf.default
+sed -i -E '/^src-[^ ]+ +(qmodem|turboacc) /d' feeds.conf.default
+cat >> feeds.conf.default <<'EOF'
+src-git qmodem https://github.com/FUjr/QModem.git^5cc80e5f9fc218cd50bef9749dc7d0027e8b3072
+src-git turboacc https://github.com/chenmozhijin/turboacc.git^530092c532839efb96e9f328d34dbf3adff4b557
+EOF
 
-# QModem: 5G/4G 模组管理 (qmodem + luci-app-qmodem-next)
-echo 'src-git qmodem https://github.com/FUjr/QModem.git;main' >> feeds.conf.default
-
-###################### 注入 QM B1 设备文件 ######################
-DEV_SRC="${REPO_DIR}/qm_b1_copile_230518"
-
-# 1) 设备树
-cp "${DEV_SRC}/mt7621_qm_b1.dts" target/linux/ramips/dts/mt7621_qm_b1.dts
-
-# 2) board.d：LED 与网络配置（覆盖上游 ramips/mt7621 对应文件）
-cp "${DEV_SRC}/01_leds"    target/linux/ramips/mt7621/base-files/etc/board.d/01_leds
-cp "${DEV_SRC}/02_network" target/linux/ramips/mt7621/base-files/etc/board.d/02_network
-
-# 3) 在 image/mt7621.mk 末尾追加 qm_b1 设备定义（幂等，避免重复追加）
-if ! grep -q '^define Device/qm_b1$' target/linux/ramips/image/mt7621.mk; then
-  echo "" >> target/linux/ramips/image/mt7621.mk
-  sed -n '/^define Device\/qm_b1$/,/^TARGET_DEVICES += qm_b1$/p' "${DEV_SRC}/mt7621.mk" >> target/linux/ramips/image/mt7621.mk
+cp "$DEV_SRC/mt7621_qm_b1.dts" "$RAMIPS/dts/"
+if ! grep -qx 'define Device/qm_b1' "$RAMIPS/image/mt7621.mk"; then
+  printf '\n' >> "$RAMIPS/image/mt7621.mk"
+  cat "$DEV_SRC/mt7621.mk" >> "$RAMIPS/image/mt7621.mk"
 fi
 
-grep -n 'Device/qm_b1' target/linux/ramips/image/mt7621.mk
+for script in 01_leds 02_network; do
+  target="$BOARD_DIR/$script"
+  if ! grep -q '^[[:space:]]*qm,b1)' "$target"; then
+    sed -i '0,/case \$board in$/ { /case \$board in$/r '"$DEV_SRC/$script"'
+    }' "$target"
+  fi
+  grep -q '^[[:space:]]*qm,b1)' "$target" || { echo "无法注入 $target" >&2; exit 1; }
+  sh -n "$target"
+done

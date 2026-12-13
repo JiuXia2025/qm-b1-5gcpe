@@ -1,24 +1,25 @@
 #include "mt7621.dtsi"
+
 #include <dt-bindings/gpio/gpio.h>
 #include <dt-bindings/input/input.h>
 
 / {
-    compatible = "qm,b1", "mediatek,mt7621-soc";
-    model = "QM B1";
-    
-    aliases {
+	compatible = "qm,b1", "mediatek,mt7621-soc";
+	model = "QM B1";
+
+	aliases {
 		led-boot = &led_status;
 		led-failsafe = &led_status;
 		led-running = &led_status;
 		led-upgrade = &led_status;
-	    };
+	};
 
-    chosen {
-        bootargs = "console=ttyS0,115200";
-          };
-     gpio-export {
+	chosen {
+		bootargs = "console=ttyS0,115200";
+	};
+
+	gpio-export {
 		compatible = "gpio-export";
-		#size-cells = <0>;
 
 		modem_reset {
 			gpio-export,name = "modem_reset";
@@ -26,48 +27,45 @@
 			gpios = <&gpio 16 GPIO_ACTIVE_HIGH>;
 		};
 	};
-	
-    leds {
-        compatible = "gpio-leds";
 
-        led_status: status {
+	leds {
+		compatible = "gpio-leds";
+
+		led_status: status {
 			label = "b1:green:status";
 			gpios = <&gpio 15 GPIO_ACTIVE_LOW>;
 		};
-		
-        wifi2g {
+
+		wifi2g {
 			label = "b1:green:wifi2g";
 			gpios = <&gpio 13 GPIO_ACTIVE_LOW>;
 			default-state = "on";
 		};
 
-	wifi5g {
+		wifi5g {
 			label = "b1:green:wifi5g";
 			gpios = <&gpio 17 GPIO_ACTIVE_LOW>;
 			default-state = "on";
 		};
-		
-	wwan0 {
+
+		wwan0 {
 			label = "b1:green:wwan0";
 			gpios = <&gpio 14 GPIO_ACTIVE_LOW>;
 			default-state = "on";
 		};
-	
-        
-    };
+	};
 
-    keys {
-        compatible = "gpio-keys-polled";
-        poll-interval = <20>;
+	keys {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
 
-        reset {
-            label = "reset";
-            gpios = <&gpio 18 GPIO_ACTIVE_LOW>;
-            linux,code = <KEY_RESTART>;
-        };
-       
-    };
-  };
+		reset {
+			label = "reset";
+			gpios = <&gpio 18 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_RESTART>;
+		};
+	};
+};
 
 &i2c {
 	status = "okay";
@@ -78,69 +76,89 @@
 };
 
 &spi0 {
-    status = "okay";
-
-    flash@0 {
-        compatible = "jedec,spi-nor";
-        reg = <0>;
-        spi-max-frequency = <10000000>;
-
-        partitions {
-            compatible = "fixed-partitions";
-            #address-cells = <1>;
-            #size-cells = <1>;
-
-            partition@0 {
-                label = "u-boot";
-                reg = <0x0 0x30000>;
-                read-only;
-            };
-
-            partition@30000 {
-                label = "u-boot-env";
-                reg = <0x30000 0x10000>;
-                read-only;
-            };
-
-            factory: partition@40000 {
-                label = "factory";
-                reg = <0x40000 0x10000>;
-                read-only;
-            };
-
-            partition@50000 {
-                compatible = "denx,uimage";
-                label = "firmware";
-                reg = <0x50000 0xfb0000>;
-            };
-        };
-    };
-};
-
-&gpio {
 	status = "okay";
+
+	flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <10000000>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "u-boot";
+				reg = <0x0 0x30000>;
+				read-only;
+			};
+
+			partition@30000 {
+				label = "u-boot-env";
+				reg = <0x30000 0x10000>;
+				read-only;
+			};
+
+			partition@40000 {
+				label = "factory";
+				reg = <0x40000 0x10000>;
+				read-only;
+
+				nvmem-layout {
+					compatible = "fixed-layout";
+					#address-cells = <1>;
+					#size-cells = <1>;
+
+					eeprom_factory_0: eeprom@0 {
+						reg = <0x0 0x400>;
+					};
+
+					macaddr_factory_4: macaddr@4 {
+						compatible = "mac-base";
+						reg = <0x4 0x6>;
+						#nvmem-cell-cells = <1>;
+					};
+
+					eeprom_factory_8000: eeprom@8000 {
+						reg = <0x8000 0x200>;
+					};
+				};
+			};
+
+			partition@50000 {
+				compatible = "denx,uimage";
+				label = "firmware";
+				reg = <0x50000 0xfb0000>;
+			};
+		};
+	};
 };
 
 &xhci {
-    status = "okay";
+	status = "okay";
 };
 
 &pcie {
-    status = "okay";
+	status = "okay";
 };
 
 &pcie0 {
-	mt76@0,0 {
+	wifi@0,0 {
+		compatible = "mediatek,mt76";
 		reg = <0x0000 0 0 0 0>;
-		mediatek,mtd-eeprom = <&factory 0x8000>;
+		nvmem-cells = <&eeprom_factory_8000>;
+		nvmem-cell-names = "eeprom";
 		ieee80211-freq-limit = <5000000 6000000>;
 	};
 };
 
 &pcie1 {
-	mt76@0,0 {
+	wifi@0,0 {
+		compatible = "mediatek,mt76";
 		reg = <0x0000 0 0 0 0>;
-		mediatek,mtd-eeprom = <&factory 0x0000>;
+		nvmem-cells = <&eeprom_factory_0>;
+		nvmem-cell-names = "eeprom";
 		ieee80211-freq-limit = <2400000 2500000>;
 	};
 };
@@ -150,29 +168,31 @@
 };
 
 &gmac0 {
-	mtd-mac-address = <&factory 0x4>;
+	nvmem-cells = <&macaddr_factory_4 0>;
+	nvmem-cell-names = "mac-address";
 };
 
+&switch0 {
+	ports {
+		port@0 {
+			status = "okay";
+			label = "wan";
+			nvmem-cells = <&macaddr_factory_4 2>;
+			nvmem-cell-names = "mac-address";
+		};
 
-&gsw {
-	port@0 {
-		status = "okay";
-		label = "wan";
-		mtd-mac-address = <&factory 0x4>;
-		mtd-mac-address-increment = <2>;
-	       };
-	port@1 {
-		status = "okay";
-		label = "lan";
-		mtd-mac-address = <&factory 0x4>;
-		mtd-mac-address-decrement = <1>;
-	      };
+		port@1 {
+			status = "okay";
+			label = "lan";
+			nvmem-cells = <&macaddr_factory_4 (-1)>;
+			nvmem-cell-names = "mac-address";
+		};
+	};
 };
-
 
 &state_default {
-	      gpio {
-			groups = "jtag", "rgmii2", "wdt";
-			function = "gpio";
-		};
+	gpio {
+		groups = "jtag", "rgmii2", "wdt";
+		function = "gpio";
+	};
 };

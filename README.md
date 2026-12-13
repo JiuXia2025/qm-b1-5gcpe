@@ -1,100 +1,32 @@
-**English** | [中文](https://p3terx.com/archives/build-openwrt-with-github-actions.html)
+# QM B1 · ImmortalWrt 25.12.2
 
-# QM B1（MT7621）OpenWrt 固件编译
+固定使用 [ImmortalWrt v25.12.2 正式版](https://github.com/immortalwrt/immortalwrt/tree/v25.12.2) 和该标签指定的官方 feeds，内核为 Linux 6.12.103。目标为 `ramips/mt7621`，设备标识 `qm,b1`，16 MiB SPI NOR、128 MiB RAM。构建和更新检查都只跟踪此标签，不自动升级。
 
-[![LICENSE](https://img.shields.io/github/license/mashape/apistatus.svg?style=flat-square&label=LICENSE)](https://github.com/P3TERX/Actions-OpenWrt/blob/master/LICENSE)
+## 固件内容
 
-> 基于 P3TERX/Actions-OpenWrt 模板，源码使用 [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)（OpenWrt 25.12 线），
-> 设备文件为 `qm_b1_copile_230518/`（MT7621 + 双 MT76 Wi-Fi，16MB Flash / 128MB RAM）。
-> 基于 GitHub Actions 编译，推送后 Actions 页面手动触发 `Build OpenWrt` 即可。
+- LuCI 基础管理、网络、防火墙和简体中文翻译。使用 ImmortalWrt LuCI 源自带的 Argon 作为唯一默认主题，不另外拉取主题或安装独立的 Argon 配置插件。
+- [QModem 3.3.0](https://github.com/FUjr/QModem/tree/v3.3.0) 核心与 `luci-app-qmodem-next` 管理界面，关闭可选的反馈加密工具。不要直接分享未脱敏的诊断包。
+- 移远 RG200U-CN 使用 USB 接口，配置 ECM、MBIM、RNDIS、NCM 网络驱动、串口驱动和 `umbim`。保留通用 QMI 驱动，不启用厂商 QMI 或 PCIe MHI 驱动。
+- [TurboACC](https://github.com/chenmozhijin/turboacc/tree/530092c532839efb96e9f328d34dbf3adff4b557/luci-app-turboacc) 使用系统原生 firewall4 和 nftables，默认开启软件及硬件流量卸载，不替换内核或防火墙，不启用 Shortcut-FE、WED、BBR 和 FullCone NAT。
+- SD 卡使用 `kmod-mmc-mtk`、`kmod-mmc` 和 `block-mount`，支持 FAT32、exFAT、ext4。
 
-## 本固件特性
+保留原仓库管理设置：主机名 `NexCPE`，管理地址 `192.168.99.1`，用户名 `root`，初始密码 `password`。首次登录后请立即修改密码。
 
-- **目标设备**：`ramips/mt7621`，设备名 `qm_b1`（`qm,b1`）
-- **主机名**：`NexCPE`
-- **默认 IP**：192.168.99.1（首次登录后请立即修改）
-- **默认 root 密码**：`password`（首次登录后请立即修改）
-- **语言**：简体中文（`CONFIG_LUCI_LANG_zh_Hans=y`，自动带齐所有 `luci-i18n-*-zh-cn`）
-- **主题**：argon（唯一主题，含 luci-app-argon-config 配置页）
-- **插件**：
-  - [QModem](https://github.com/FUjr/QModem)（`qmodem` + `luci-app-qmodem-next`，5G/4G 模组管理）
-- **5G 模组**：移远 **RG200U-CN**（USB 接口），内核驱动：
-  kmod-usb-net-rndis / kmod-usb-net-cdc-ncm（RNDIS / NCM 数据模式）
-  （注：qmodem 依赖会自动再带上 kmod-usb-net-qmi-wwan 等串口/QMI 驱动）
-- 其余 USB 数据驱动（cdc-mbim / cdc-ether 等）已按需裁剪。
+## 构建与验证
 
-## 补充说明
+1. 在 GitHub Actions 中选择 **ImmortalWrt 25.12.2 Builder → Run workflow**。
+2. `diy-part1.sh` 添加固定提交的 QModem 和 TurboACC 源及板级配置。安装 feeds 后加载 `.config`、`files/` 并执行 `diy-part2.sh`，让 TurboACC 使用已选的 LuCI 基础组件，避免引入额外主题。
+3. `make defconfig` 后检查软件包和主题。使用 1024 KiB SquashFS 块，不生成额外的 initramfs 镜像。刷机文件在追加元数据和签名后限 **15,000,000 字节**，CI 再复核一次。缺失或超限时不发布，不截断镜像。原厂固件分区仍从 `0x50000` 开始，大小为 `0xfb0000`（16064 KiB）。
+4. 成功后从 Artifacts 或 Releases 下载固件。由其他固件迁移前请先备份，确认设备型号和分区匹配，建议不保留旧网络配置。
 
-- 5G 拨号统一由 QModem 负责（MODEM 拨号/信息/短信等）；如需 AT 指令，可通过串口访问。
-- RG200U-CN 出厂 USB composition 决定 `/dev/ttyUSB*` 与网络接口（usb0/usb1/wwan0 等）的出现方式，
-  如需切换 RNDIS / ECM / NCM / MBIM 模式，通常通过 AT 命令 `AT+QCFG="usbnet",x` 或 `AT+QCFG="usbnet"` 查询，
-  修改后需重启模组（AT+CFUN=1,1）。具体取值请以《移远 RG200U-CN AT 命令手册》为准。
+## 实机检查
 
-## 说明
+- 在 QModem 中确认识别到 `rg200u-cn`、AT 端口和数据接口，再按运营商设置 APN 并测试拨号。实际接口名称取决于模组当前的 USB 模式。
+- 在 **网络 → TurboACC** 查看卸载选项。`uci get firewall.@defaults[0].flow_offloading` 和 `uci get firewall.@defaults[0].flow_offloading_hw` 应返回 `1`。这只表示已启用，不能证明实际流量已卸载。MT7621 的 PPE 适用于受支持的有线 LAN/WAN 转发，USB 5G 模组流量不能保证硬件卸载。测试时使用两端主机转发流量，而非路由器本机测速。
+- 插卡后用 `block info` 检查 `/dev/mmcblk*`，在 **系统 → 挂载点** 中按分区 UUID 配置挂载。不会自动格式化存储卡。
 
-- `mt7621_qm_b1.dts` 中只启用了 port@0（WAN）和 port@1（LAN）两个网口，如需使用更多 LAN 口，
-  需要把 port@2..4 的 `status` 改为 `okay` 并相应修改 `02_network`。
-- 5G 模组为移远 RG200U-CN（USB 接口），如确需 PCIe MHI 类型则改为 `kmod-mhi-net` / `kmod-mhi-wwan-mbim` 等。
-- 16MB Flash 空间有限，新增插件请自行评估。
-- Wi-Fi 使用 `wpad-basic-mbedtls`（OpenWrt 主线默认路线，去掉 802.1X/EAP 省体积；PSK/SAE 正常）；`wpad-openssl` 在 lede 的 25.12 线上链接会报 `undefined reference to 'BN_*'`，不要切回去，除非确认 OpenSSL 配置。
-- 已剔除 lede 默认路由器包列表中与本固件无关的包（ssr-plus、luci-theme-design、turboacc、nlbwmon、ddns 双插件、vlmcsd、vsftpd 等）。
-- rootfs 使用 xz -9e 压缩（`CONFIG_SQUASHFS_XZ=y`），显著小于默认 gzip。
+## 板级适配
 
-## 目录结构
+`qm_b1_copile_230518/` 内的 DTS 使用 ImmortalWrt 的 `switch0/ports` 和 NVMEM，保留原始分区、GPIO、Wi-Fi 校准数据及 MAC 偏移。`port@0` 为 WAN，`port@1` 为 LAN。`mt7621.mk`、`01_leds`、`02_network` 仅包含 QM B1 片段，构建时合入上游对应文件，不替换其他设备的定义。
 
-| 路径 | 说明 |
-|---|---|
-| `.config` | 编译配置（目标/主题/插件/中文汉化） |
-| `diy-part1.sh` | 拉取前执行：添加 feeds、注入 QM B1 设备文件 |
-| `diy-part2.sh` | feeds 安装后执行：修改默认 IP、root 密码 |
-| `files/etc/uci-defaults/` | 首次启动脚本（固定 argon 为默认主题） |
-| `qm_b1_copile_230518/` | QM B1 设备定义（dts / mt7621.mk / board.d） |
-
-## 使用
-
-1. Fork / 使用本仓库，按需修改 `.config`、`diy-part*.sh`。
-2. Actions → Build OpenWrt → Run workflow。
-3. 编译完成后在 Artifacts / Releases 下载固件。
-
-CI 默认会：clone lede → 装 feeds（argon/qmodem 自定义源）→
-注入 QM B1 设备文件 → `make defconfig` → 编译 → 上传固件。
-
----
-
-# Actions-OpenWrt
-
-[![LICENSE](https://img.shields.io/github/license/mashape/apistatus.svg?style=flat-square&label=LICENSE)](https://github.com/P3TERX/Actions-OpenWrt/blob/master/LICENSE)
-![GitHub Stars](https://img.shields.io/github/stars/P3TERX/Actions-OpenWrt.svg?style=flat-square&label=Stars&logo=github)
-![GitHub Forks](https://img.shields.io/github/forks/P3TERX/Actions-OpenWrt.svg?style=flat-square&label=Forks&logo=github)
-
-A template for building OpenWrt with GitHub Actions
-
-## Usage
-
-- Click the [Use this template](https://github.com/P3TERX/Actions-OpenWrt/generate) button to create a new repository.
-- Generate `.config` files using [Lean's OpenWrt](https://github.com/coolsnowwolf/lede) source code. ( You can change it through environment variables in the workflow file. )
-- Push `.config` file to the GitHub repository.
-- Select `Build OpenWrt` on the Actions page.
-- Click the `Run workflow` button.
-- When the build is complete, click the `Artifacts` button in the upper right corner of the Actions page to download the binaries.
-
-## Tips
-
-- It may take a long time to create a `.config` file and build the OpenWrt firmware. Thus, before create repository to build your own firmware, you may check out if others have already built it which meet your needs by simply [search `Actions-Openwrt` in GitHub](https://github.com/search?q=Actions-openwrt).
-- Add some meta info of your built firmware (such as firmware architecture and installed packages) to your repository introduction, this will save others' time.
-
-## Credits
-
-- [Microsoft Azure](https://azure.microsoft.com)
-- [GitHub Actions](https://github.com/features/actions)
-- [OpenWrt](https://github.com/openwrt/openwrt)
-- [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)
-- [Mikubill/transfer](https://github.com/Mikubill/transfer)
-- [softprops/action-gh-release](https://github.com/softprops/action-gh-release)
-- [Mattraks/delete-workflow-runs](https://github.com/Mattraks/delete-workflow-runs)
-- [dev-drprasad/delete-older-releases](https://github.com/dev-drprasad/delete-older-releases)
-- [peter-evans/repository-dispatch](https://github.com/peter-evans/repository-dispatch)
-
-## License
-
-[MIT](https://github.com/P3TERX/Actions-OpenWrt/blob/main/LICENSE) © [**P3TERX**](https://p3terx.com)
+构建工作流基于 [P3TERX/Actions-OpenWrt](https://github.com/P3TERX/Actions-OpenWrt)。
